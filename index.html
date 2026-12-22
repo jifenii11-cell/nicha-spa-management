@@ -1232,7 +1232,9 @@ td { padding:13px;border-bottom:1px solid var(--border);font-size:13px; }
 
       <div class="field full">
         <label>เลือกบริการ</label>
-        <select id="bookingService" onchange="updateBookingPrice()"></select>
+        <input id="bookingServiceSearch" type="text" list="bookingServiceOptions" placeholder="พิมพ์ค้นหาชื่อบริการ..." autocomplete="off" onchange="selectBookingServiceByName()">
+        <datalist id="bookingServiceOptions"></datalist>
+        <select id="bookingService" onchange="updateBookingPrice()" class="hidden" aria-hidden="true" tabindex="-1"></select>
       </div>
 
       <div class="field">
@@ -2543,6 +2545,9 @@ function openBooking(bed) {
 
   document.getElementById('bookingService').innerHTML=
     buildGroupedServiceOptions(services);
+  document.getElementById('bookingServiceSearch').value='';
+  document.getElementById('bookingServiceOptions').innerHTML=
+    services.map(x=>`<option value="${escapeHTML(x.name)} · ${Number(x.minutes)} นาที · ${money(x.price)}"></option>`).join('');
 
   document.getElementById('customerName').value='';
   document.getElementById('customerName').readOnly=false;
@@ -2646,6 +2651,17 @@ function selectBookingEmployee(employeeId) {
 
 function closeEmployeePicker() {
   document.getElementById('employeePickerModal').classList.add('hidden');
+}
+
+function selectBookingServiceByName() {
+  const search=document.getElementById('bookingServiceSearch');
+  const select=document.getElementById('bookingService');
+  const query=String(search.value||'').trim();
+  const option=Array.from(select.options).find(item=>item.textContent.trim()===query);
+
+  if(!option) return;
+  select.value=option.value;
+  updateBookingPrice();
 }
 
 function updateBookingPrice() {
