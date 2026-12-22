@@ -1133,17 +1133,53 @@ td { padding:13px;border-bottom:1px solid var(--border);font-size:13px; }
   background:#e8d6a6;
 }
 
-/* Searchable service picker: เฉพาะ popup รับลูกค้าเข้าร้าน */
-.booking-service-picker{position:relative;width:100%}
-.booking-service-picker input{width:100%;box-sizing:border-box}
-.booking-service-results{position:absolute;z-index:1005;top:calc(100% + 5px);left:0;right:0;max-height:280px;overflow-y:auto;background:#fff;border:1px solid #d8c9a7;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:5px}
-.booking-service-option{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f0ece3;background:#fff;padding:11px 12px;color:#26352d;cursor:pointer;border-radius:6px}
-.booking-service-option:last-child{border-bottom:0}
-.booking-service-option:hover,.booking-service-option:focus{background:#f7f2e8;outline:none}
-.booking-service-option-name{display:block;font-weight:600;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
-.booking-service-option-meta{display:block;margin-top:3px;font-size:12px;color:#777}
-.booking-service-empty{padding:13px;color:#777;text-align:center;font-size:13px}
-
+/* ช่องค้นหาบริการใน Popup รับลูกค้าเข้าร้าน */
+.booking-service-results {
+  display:grid;
+  gap:7px;
+  max-height:240px;
+  overflow-y:auto;
+  margin-top:7px;
+  padding:2px;
+}
+.booking-service-option {
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:#fff;
+  color:var(--text);
+  text-align:left;
+  cursor:pointer;
+}
+.booking-service-option:hover {
+  border-color:var(--gold);
+  background:#fffdf7;
+}
+.booking-service-option-name {
+  min-width:0;
+  color:var(--green);
+  font-weight:500;
+  overflow-wrap:anywhere;
+}
+.booking-service-option-meta {
+  flex:none;
+  color:var(--muted);
+  font-size:12px;
+  white-space:nowrap;
+}
+.booking-service-empty {
+  padding:13px;
+  border-radius:10px;
+  background:#f7f7f2;
+  color:var(--muted);
+  text-align:center;
+  font-size:13px;
+}
 </style>
 </head>
 
@@ -1244,10 +1280,8 @@ td { padding:13px;border-bottom:1px solid var(--border);font-size:13px; }
 
       <div class="field full">
         <label>เลือกบริการ</label>
-        <div class="booking-service-picker">
-          <input id="bookingServiceSearch" type="text" placeholder="พิมพ์ค้นหาบริการ หรือเลือกจากรายการด้านล่าง..." autocomplete="off" oninput="renderBookingServiceResults()" onfocus="showBookingServiceResults()" aria-label="ค้นหาบริการ">
-          <div id="bookingServiceResults" class="booking-service-results hidden" role="listbox" aria-label="รายการบริการ"></div>
-        </div>
+        <input id="bookingServiceSearch" type="text" placeholder="พิมพ์ชื่อบริการเพื่อค้นหา..." autocomplete="off" oninput="renderBookingServiceSearch()">
+        <div id="bookingServiceResults" class="booking-service-results hidden"></div>
         <select id="bookingService" onchange="updateBookingPrice()" class="hidden" aria-hidden="true" tabindex="-1"></select>
       </div>
 
@@ -2561,7 +2595,7 @@ function openBooking(bed) {
     buildGroupedServiceOptions(services);
   document.getElementById('bookingService').value='';
   document.getElementById('bookingServiceSearch').value='';
-  renderBookingServiceResults();
+  renderBookingServiceSearch();
 
   document.getElementById('customerName').value='';
   document.getElementById('customerName').readOnly=false;
@@ -2667,41 +2701,58 @@ function closeEmployeePicker() {
   document.getElementById('employeePickerModal').classList.add('hidden');
 }
 
-function getBookingPickerServices() {
-  return (state.services||[]).filter(x=>active(x.active));
-}
-
-function showBookingServiceResults() {
-  renderBookingServiceResults();
-  document.getElementById('bookingServiceResults').classList.remove('hidden');
-}
-
-function renderBookingServiceResults() {
-  const search=document.getElementById('bookingServiceSearch');
+function renderBookingServiceSearch() {
+  const input=document.getElementById('bookingServiceSearch');
   const results=document.getElementById('bookingServiceResults');
-  if(!search||!results) return;
-  const query=String(search.value||'').trim().toLocaleLowerCase();
-  const services=getBookingPickerServices().filter(service=>{
-    const name=String(service.name||'').toLocaleLowerCase();
-    const category=getServiceCategory(service).toLocaleLowerCase();
-    return !query || name.includes(query) || category.includes(query);
+  const select=document.getElementById('bookingService');
+  if(!input || !results || !select) return;
+
+  // เมื่อเริ่มค้นหาใหม่ ให้ยกเลิกบริการเดิมเพื่อป้องกันการบันทึกผิดรายการ
+  select.value='';
+  document.getElementById('bookingPrice').value='';
+
+  const keyword=String(input.value||'').trim().toLocaleLowerCase('th-TH');
+  const services=(state.services||[]).filter(x=>active(x.active));
+  const filtered=services.filter(service=>{
+    const name=String(service.name||'').toLocaleLowerCase('th-TH');
+    const category=getServiceCategory(service).toLocaleLowerCase('th-TH');
+    return !keyword || name.includes(keyword) || category.includes(keyword);
   });
 
-  results.innerHTML=services.length ? services.map(service=>`
-    <button type="button" class="booking-service-option" role="option" onclick="chooseBookingService('${escapeHTML(service.id)}')">
-      <span class="booking-service-option-name">${escapeHTML(service.name)}</span>
-      <span class="booking-service-option-meta">${Number(service.minutes)} นาที · ${money(service.price)}</span>
-    </button>
-  `).join('') : '<div class="booking-service-empty">ไม่พบบริการที่ค้นหา</div>';
+  results.innerHTML='';
   results.classList.remove('hidden');
+
+  if(!filtered.length) {
+    results.innerHTML='<div class="booking-service-empty">ไม่พบบริการที่ค้นหา</div>';
+    return;
+  }
+
+  filtered.forEach(service=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='booking-service-option';
+
+    const name=document.createElement('span');
+    name.className='booking-service-option-name';
+    name.textContent=service.name||'ไม่ระบุชื่อบริการ';
+
+    const meta=document.createElement('span');
+    meta.className='booking-service-option-meta';
+    meta.textContent=`${Number(service.minutes)||0} นาที · ${money(service.price)}`;
+
+    button.append(name,meta);
+    button.addEventListener('click',()=>chooseBookingService(service.id));
+    results.appendChild(button);
+  });
 }
 
 function chooseBookingService(serviceId) {
-  const service=getBookingPickerServices().find(x=>String(x.id)===String(serviceId));
-  if(!service) return;
   const select=document.getElementById('bookingService');
-  select.value=service.id;
-  document.getElementById('bookingServiceSearch').value=service.name;
+  const service=(state.services||[]).find(x=>String(x.id)===String(serviceId));
+  if(!service) return;
+
+  select.value=String(service.id);
+  document.getElementById('bookingServiceSearch').value=service.name||'';
   document.getElementById('bookingServiceResults').classList.add('hidden');
   updateBookingPrice();
 }
@@ -2716,15 +2767,14 @@ function updateBookingPrice() {
 }
 
 function closeModal() {
-  document.getElementById('bookingServiceResults')?.classList.add('hidden');
   document.getElementById('bookingModal').classList.add('hidden');
+  document.getElementById('bookingServiceResults').classList.add('hidden');
 }
 
 function collectBookingForm() {
   const employeeId=document.getElementById('bookingEmployee').value;
   if(document.getElementById('customerType').value==='ลูกค้าประจำ' && !document.getElementById('memberLineUserId').value) throw new Error('กรุณาเลือกลูกค้าประจำจากรายชื่อสมาชิก');
   if(!employeeId) throw new Error('กรุณาเลือกพนักงานนวด');
-  if(!document.getElementById('bookingService').value) throw new Error('กรุณาเลือกบริการ');
   if(getBusyEmployeeIds().has(String(employeeId))) throw new Error('พนักงานท่านนี้กำลังมีงาน กรุณาเลือกคนอื่น');
   return {
     bedId:document.getElementById('bookingBedId').value,
