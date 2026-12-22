@@ -1133,6 +1133,62 @@ td { padding:13px;border-bottom:1px solid var(--border);font-size:13px; }
   background:#e8d6a6;
 }
 
+
+/* Layout ใหม่สำหรับ Popup รับลูกค้าเข้าร้าน */
+.booking-modal {
+  max-width: 980px;
+  padding: 28px;
+}
+.booking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 22px;
+  align-items: start;
+}
+.booking-details-panel,
+.booking-service-panel {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: #fcfcf9;
+}
+.booking-section-title {
+  margin: 0 0 16px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.booking-details-panel .form-grid { gap: 14px; }
+.booking-price-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 17px;
+}
+.booking-modal .form-actions {
+  justify-content: flex-end;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.booking-service-results {
+  max-height: 330px;
+  gap: 8px;
+  margin-top: 10px;
+}
+.booking-service-option { padding: 12px 14px; }
+@media (max-width: 720px) {
+  .booking-modal { max-width: 560px; padding: 19px; }
+  .booking-layout { grid-template-columns: 1fr; gap: 13px; }
+  .booking-details-panel, .booking-service-panel { padding: 15px; }
+  .booking-service-results { max-height: 220px; }
+}
+@media (max-width: 520px) {
+  .booking-price-grid { grid-template-columns: 1fr 1fr; }
+  .booking-modal .form-actions { justify-content: stretch; }
+  .booking-modal .form-actions .btn { flex: 1 1 100%; }
+}
+
 /* ช่องค้นหาบริการใน Popup รับลูกค้าเข้าร้าน */
 .booking-service-results {
   display:grid;
@@ -1242,58 +1298,66 @@ td { padding:13px;border-bottom:1px solid var(--border);font-size:13px; }
 </div>
 
 <div id="bookingModal" class="modal-backdrop hidden">
-  <div class="modal">
+  <div class="modal booking-modal">
     <div class="modal-head">
       <h2 id="modalTitle">รับลูกค้าเข้าร้าน</h2>
       <button class="close" onclick="closeModal()">×</button>
     </div>
 
-    <div class="form-grid">
-      <div class="field full">
-        <label>เตียงที่เลือก</label>
-        <input id="bookingBedName" disabled>
-        <input id="bookingBedId" type="hidden">
-      </div>
+    <div class="booking-layout">
+      <section class="booking-details-panel">
+        <div class="booking-section-title">ข้อมูลลูกค้าและพนักงาน</div>
+        <div class="form-grid">
+          <div class="field full">
+            <label>เตียงที่เลือก</label>
+            <input id="bookingBedName" disabled>
+            <input id="bookingBedId" type="hidden">
+          </div>
 
-      <div class="field">
-        <label>ประเภทลูกค้า</label>
-        <select id="customerType">
-          <option value="ขาจร">ลูกค้าขาจร</option>
-          <option value="ลูกค้าประจำ">ลูกค้าประจำ</option>
-        </select>
-      </div>
+          <div class="field full">
+            <label>ประเภทลูกค้า</label>
+            <select id="customerType">
+              <option value="ขาจร">ลูกค้าขาจร</option>
+              <option value="ลูกค้าประจำ">ลูกค้าประจำ</option>
+            </select>
+          </div>
 
-      <div class="field">
-        <label>ชื่อลูกค้า</label>
-        <input id="customerName" placeholder="ชื่อลูกค้า">
-        <input id="memberLineUserId" type="hidden" value="">
-        <div id="memberSelectedNote" class="member-selected-note"></div>
-      </div>
+          <div class="field full">
+            <label>ชื่อลูกค้า</label>
+            <input id="customerName" placeholder="ชื่อลูกค้า">
+            <input id="memberLineUserId" type="hidden" value="">
+            <div id="memberSelectedNote" class="member-selected-note"></div>
+          </div>
 
-      <div class="field full">
-        <label>พนักงานนวด</label>
-        <input id="bookingEmployee" type="hidden" value="">
-        <button type="button" class="staff-picker-trigger" id="bookingEmployeeButton" onclick="openEmployeePicker()">
-          <span id="bookingEmployeeLabel">กดเพื่อเลือกพนักงานนวด</span><span aria-hidden="true">⌄</span>
-        </button>
-      </div>
+          <div class="field full">
+            <label>พนักงานนวด</label>
+            <input id="bookingEmployee" type="hidden" value="">
+            <button type="button" class="staff-picker-trigger" id="bookingEmployeeButton" onclick="openEmployeePicker()">
+              <span id="bookingEmployeeLabel">กดเพื่อเลือกพนักงานนวด</span><span aria-hidden="true">⌄</span>
+            </button>
+          </div>
+        </div>
+      </section>
 
-      <div class="field full">
-        <label>เลือกบริการ</label>
-        <input id="bookingServiceSearch" type="text" placeholder="พิมพ์ชื่อบริการเพื่อค้นหา..." autocomplete="off" oninput="renderBookingServiceSearch()">
-        <div id="bookingServiceResults" class="booking-service-results hidden"></div>
-        <select id="bookingService" onchange="updateBookingPrice()" class="hidden" aria-hidden="true" tabindex="-1"></select>
-      </div>
-
-      <div class="field">
-        <label>ราคา (บาท)</label>
-        <input id="bookingPrice" type="number" min="0">
-      </div>
-
-      <div class="field">
-        <label>ส่วนลด (บาท)</label>
-        <input id="bookingDiscount" type="number" min="0" value="0">
-      </div>
+      <section class="booking-service-panel">
+        <div class="booking-section-title">เลือกบริการและราคา</div>
+        <div class="field">
+          <label>ค้นหาบริการ</label>
+          <input id="bookingServiceSearch" type="text" placeholder="พิมพ์ชื่อบริการเพื่อค้นหา..." autocomplete="off" oninput="renderBookingServiceSearch()">
+          <div id="bookingServiceResults" class="booking-service-results hidden"></div>
+          <select id="bookingService" onchange="updateBookingPrice()" class="hidden" aria-hidden="true" tabindex="-1"></select>
+        </div>
+        <div class="booking-price-grid">
+          <div class="field">
+            <label>ราคา (บาท)</label>
+            <input id="bookingPrice" type="number" min="0">
+          </div>
+          <div class="field">
+            <label>ส่วนลด (บาท)</label>
+            <input id="bookingDiscount" type="number" min="0" value="0">
+          </div>
+        </div>
+      </section>
     </div>
 
     <div class="form-actions">
